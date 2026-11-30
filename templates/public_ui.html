@@ -1,0 +1,76 @@
+{% macro motion() %}
+<button class="vf-motion" type="button" hidden data-vf-toggle aria-pressed="false"
+        data-pause="{{ t('Dừng chuyển động', 'Pause motion') }}"
+        data-play="{{ t('Bật chuyển động', 'Resume motion') }}">{{ t('Dừng chuyển động', 'Pause motion') }}</button>
+{% endmacro %}
+
+{% macro landscape(name) %}
+<svg class="vf-landscape" viewBox="0 0 640 330" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="{{ name }}-sky" x2=".7" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#0e3b40"/><stop offset="1" stop-color="#83aa99"/></linearGradient>
+    <linearGradient id="{{ name }}-river" x2=".9" y2="1"><stop stop-color="#b9cfaa"/><stop offset="1" stop-color="#57948b"/></linearGradient>
+  </defs>
+  <path fill="url(#{{ name }}-sky)" d="M0 0h640v330H0z"/>
+  <circle cx="456" cy="100" r="49" fill="#f6dba7"/>
+  <path fill="#648d7b" d="m0 156 99-52 58 26 78-51 107 84 82-30 216 93v104H0z"/>
+  <path fill="#3e7165" d="m0 173 101-44 110 49 61-24 98 42 95-38 175-15v187H0z"/>
+  <path fill="#255751" d="M0 195c83-25 135-10 198 17 82 34 173 53 244 31l198-79v166H0z"/>
+  <path fill="url(#{{ name }}-river)" d="M359 221c-55 14-87 35-58 46 29 11 138 19 87 63H167c97-35 151-41 107-64-28-14 19-36 85-45z"/>
+  <path fill="#153f40" d="M0 252c118-26 176 18 238 78H0zm640-33c-112 26-163 43-229 111h229z"/>
+  <path fill="#b9cfaa" opacity=".5" d="M30 66h106v2H30zm476 71h90v2h-90zM167 52h48v2h-48z"/>
+</svg>
+{% endmacro %}
+
+{% macro workflow_demo() %}
+<figure class="vf-demo" data-vf-motion>
+  <figcaption><span class="vf-live-dot"></span>{{ t('Minh họa quy trình', 'Workflow illustration') }}<span class="vf-demo-brand">VideoFusion</span></figcaption>
+  <div class="vf-monitor">
+    {{ landscape('demo') }}
+    <span class="vf-monitor-label">{{ t('Video tóm tắt', 'Summary video') }}</span>
+    <div class="vf-caption">
+      <span>{{ t('Đoàn người đi qua thung lũng.', 'The group crosses the valley.') }}</span>
+      <span>{{ t('Dòng sông dẫn họ về làng.', 'The river leads them to the village.') }}</span>
+    </div>
+  </div>
+  <div class="vf-demo-tracks">
+    <div class="vf-demo-row"><span>{{ t('Nguồn', 'Source') }}</span><div class="vf-film"><i></i><i></i><i></i><i></i><i></i><i></i><b></b></div></div>
+    <div class="vf-demo-row"><span>{{ t('Mốc nội dung', 'Key moments') }}</span><div class="vf-moments"><i></i><i></i><i></i></div></div>
+    <div class="vf-demo-row"><span>{{ t('Kịch bản', 'Script') }}</span><div class="vf-script-bars"><i></i><i></i><i></i></div></div>
+    <div class="vf-demo-row"><span>{{ t('Lời kể', 'Narration') }}</span>{{ waveform() }}</div>
+  </div>
+</figure>
+{% endmacro %}
+
+{% macro waveform() %}
+<div class="vf-wave" aria-hidden="true">{% for _ in range(24) %}<i></i>{% endfor %}</div>
+{% endmacro %}
+
+{% macro signal_art(kind) %}
+<div class="vf-signal-art vf-signal-{{ kind }}" aria-hidden="true">
+{% if kind == 'visual' %}<div class="vf-mini-film"><i></i><i></i><i></i><b></b></div>
+{% elif kind == 'audio' %}{{ waveform() }}
+{% else %}<div class="vf-mini-lines"><i></i><i></i><i></i></div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro signals() %}
+<div class="vf-signals">
+{% for kind, title, detail in [
+ ('visual', t('Hình ảnh','Vision'), t('Khung hình lấy mẫu giúp nhận ra bối cảnh, đối tượng và diễn biến nhìn thấy được.', 'Sampled frames help identify settings, objects and visible developments.')),
+ ('audio', t('Âm thanh','Audio'), t('Âm thanh nguồn mang lời nói và các tín hiệu nghe được trong suốt video.', 'The source audio carries speech and audible cues across the video.')),
+ ('language', t('Ngôn ngữ','Language'), t('Lời nhận dạng theo mốc thời gian là căn cứ để tổng hợp nội dung và soạn lời kể.', 'Timestamped speech provides evidence for the overview and narration.'))
+] %}
+<article data-vf-motion>{{ signal_art(kind) }}<h3>{{ title }}</h3><p>{{ detail }}</p></article>
+{% endfor %}
+</div>
+{% endmacro %}
+
+{% macro faq(items) %}
+<div class="vf-faq">{% for question, answer in items %}<details><summary>{{ question }}</summary><p>{{ answer }}</p></details>{% endfor %}</div>
+{% endmacro %}
+
+{% macro start_link() %}
+<a class="button vf-primary" href="{{ '/studio' if me else '/register' }}">{{ t('Tạo video tóm tắt', 'Create a video summary') }} <span aria-hidden="true">↗</span></a>
+{% endmacro %}
+
+{% macro illustration_label() %}{{ t('Minh họa giao diện', 'Interface illustration') }}{% endmacro %}

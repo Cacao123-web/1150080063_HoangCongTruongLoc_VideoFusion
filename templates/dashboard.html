@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-heading row"><h1>{{ t('Tổng quan','Dashboard') }}</h1><a class="button" href="/studio">{{ t('Tạo bản tóm tắt','Create summary') }}</a></div>
+<div class="stats workspace-stats">
+{% for n,label in [(totals.videos,t('Video nguồn','Source videos')),(totals.done,t('Đã hoàn thành','Completed summaries')),(totals.active,t('Đang xử lý','Processing')),(totals.review,t('Chờ duyệt','Awaiting review'))] %}<div><strong>{{ n }}</strong><span>{{ label }}</span></div>{% endfor %}
+</div>
+<div class="columns">
+<section class="card"><h2>{{ t('Video gần đây','Recent videos') }}</h2>
+{% for v in recent %}<article class="job-row"><a href="/videos/{{ v.id }}"><img class="video-thumb" src="/videos/{{ v.id }}/thumbnail" alt="" loading="lazy">{{ v.title }}</a><span>{{ '%.1f'|format(v.duration/60) if v.duration else '—' }} {{ t('phút','min') }}</span>{% if v.state %}<span class="badge {{ v.state }}">{{ task_status(v) }}</span>{% endif %}{% if v.latest_job %}<a href="/jobs/{{ v.latest_job }}">{{ t('Mở tác vụ','Open job') }}</a>{% endif %}</article>
+{% else %}<p>{{ t('Tải video lên hoặc nhập liên kết YouTube để tạo bản đầu tiên.','Upload a video or enter a YouTube link to create your first summary.') }}</p><a href="/studio">{{ t('Bắt đầu','Get started') }}</a>{% endfor %}
+</section>
+<aside class="card"><h2>{{ t('Cần bạn xử lý','Needs attention') }}</h2>
+{% for j in actions %}<a class="job-row" href="/jobs/{{ j.id }}"><strong>{{ j.title }}</strong><span>{{ t('Tiếp tục bản nháp','Continue draft') if j.draft_saved_at and j.state=='awaiting_review' else status(j.state) }}</span></a>
+{% else %}<p>{{ t('Chưa có tác vụ cần xử lý.','You are all caught up.') }}</p>{% endfor %}</aside>
+</div>
+{% endblock %}

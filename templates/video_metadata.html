@@ -1,0 +1,9 @@
+<form class="card form section" method="post" action="{{ url_for('video_metadata',ident=v.id) }}">
+<input type="hidden" name="csrf" value="{{ csrf() }}">
+<h2>{{ t('Thông tin video','Video details') }}</h2>
+<label>{{ t('Tiêu đề','Title') }}<input name="title" value="{{ v.title }}" required maxlength="200"></label>
+<label>{{ t('Mô tả','Description') }}<textarea name="description" maxlength="2000">{{ v.description }}</textarea></label>
+<label>{{ t('Nhãn, phân cách bằng dấu phẩy','Tags, separated by commas') }}<input name="tags" value="{{ v.tags|join(', ') }}"></label>
+<label>{{ t('Thư mục','Folder') }}<select name="folder"><option value="">{{ t('Thư viện chung','Main library') }}</option>{% for f in folders %}<option value="{{ f.id }}" {% if v.folder_id==f.id %}selected{% endif %}>{{ f.name }}</option>{% endfor %}</select></label>
+<label><input type="checkbox" name="favorite" value="1" {% if v.favorite %}checked{% endif %}> {{ t('Yêu thích','Favorite') }}</label>
+<button>{{ t('Lưu thông tin','Save details') }}</button></form>

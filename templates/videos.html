@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-heading row"><h1>{{ t('Thư viện','Library') }}</h1><a class="button" href="/studio">{{ t('Thêm video','Add video') }}</a></div>
+<form class="card workspace-filters" method="get">
+<label>{{ t('Tiêu đề','Title') }}<input name="q" value="{{ term }}"></label>
+<label>{{ t('Trạng thái bản mới nhất','Latest version status') }}<select name="state"><option value="">{{ t('Tất cả','All') }}</option>{% for s in ['queued','running','awaiting_review','done','failed','cancelled'] %}<option value="{{ s }}" {% if request.args.get('state')==s %}selected{% endif %}>{{ status(s) }}</option>{% endfor %}</select></label>
+<label>{{ t('Ngôn ngữ bản mới nhất','Latest version language') }}<select name="lang"><option value="">{{ t('Tất cả','All') }}</option>{% for k,l in [('vi','Tiếng Việt'),('en','English')] %}<option value="{{ k }}" {% if request.args.get('lang')==k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+<label>{{ t('Thư mục','Folder') }}<select name="folder"><option value="">{{ t('Tất cả','All') }}</option>{% for f in folders %}<option value="{{ f.id }}" {% if request.args.get('folder')==f.id|string %}selected{% endif %}>{{ f.name }}</option>{% endfor %}</select></label>
+<label>{{ t('Nhãn','Tag') }}<select name="tag"><option value="">{{ t('Tất cả','All') }}</option>{% for row in tags %}<option {% if request.args.get('tag')==row.tag %}selected{% endif %}>{{ row.tag }}</option>{% endfor %}</select></label>
+<label>{{ t('Từ ngày','From') }}<input type="date" name="from" value="{{ request.args.get('from','') }}"></label>
+<label>{{ t('Đến ngày','Through') }}<input type="date" name="to" value="{{ request.args.get('to','') }}"></label>
+<label>{{ t('Sắp xếp','Sort') }}<select name="sort">{% for k,l in [('new',t('Mới nhất','Newest')),('old',t('Cũ nhất','Oldest')),('title',t('Tiêu đề','Title')),('duration',t('Thời lượng','Duration'))] %}<option value="{{ k }}" {% if request.args.get('sort')==k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+<label>{{ t('Hiển thị','View') }}<select name="view"><option value="grid">{{ t('Lưới','Grid') }}</option><option value="list" {% if request.args.get('view')=='list' %}selected{% endif %}>{{ t('Danh sách','List') }}</option></select></label>
+<label><input type="checkbox" name="favorite" value="1" {% if request.args.get('favorite')=='1' %}checked{% endif %}> {{ t('Yêu thích','Favorites') }}</label>
+<button>{{ t('Lọc video','Filter videos') }}</button><a href="/videos">{{ t('Bỏ bộ lọc','Clear filters') }}</a>
+</form>
+<details class="card section"><summary>{{ t('Quản lý thư mục','Manage folders') }}</summary>
+<form method="post" action="/folders" class="actions section"><input type="hidden" name="csrf" value="{{ csrf() }}"><label>{{ t('Tên thư mục','Folder name') }}<input name="name" required maxlength="100"></label><button name="action" value="create">{{ t('Tạo thư mục','Create folder') }}</button></form>
+{% for f in folders %}
+<div class="actions section"><form method="post" action="/folders" class="actions"><input type="hidden" name="csrf" value="{{ csrf() }}"><input type="hidden" name="id" value="{{ f.id }}"><label>{{ t('Tên thư mục','Folder name') }}<input name="name" required maxlength="100" value="{{ f.name }}"></label><button name="action" value="rename">{{ t('Đổi tên','Rename') }}</button></form>
+<form method="post" action="/folders" data-confirm="{{ t('Xóa thư mục và chuyển video về thư viện chung?','Delete the folder and move its videos to the main library?') }}"><input type="hidden" name="csrf" value="{{ csrf() }}"><input type="hidden" name="id" value="{{ f.id }}"><button class="danger" name="action" value="delete">{{ t('Xóa thư mục','Delete folder') }}</button></form></div>
+{% endfor %}
+</details>
+<div class="{{ 'workspace-list' if request.args.get('view')=='list' else 'cards three' }} section">
+{% for v in videos %}
+<article class="card video-card"><a href="/videos/{{ v.id }}"><img class="video-thumb" src="/videos/{{ v.id }}/thumbnail" alt="" loading="lazy"><h3>{{ '★ ' if v.favorite else '' }}{{ v.title }}</h3></a>
+<p>{{ v.source|upper }} · {{ '%.1f'|format(v.duration/60) if v.duration else '—' }} {{ t('phút','min') }} · {{ v.created|localtime }}</p>
+<p>{{ v.runs }} {{ t('phiên bản','versions') }} {% if v.state %}<span class="badge {{ v.state }}">{{ task_status(v) }}</span>{% endif %}</p>
+{% if v.tags %}<p>{{ v.tags|join(', ') }}</p>{% endif %}
+</article>
+{% else %}<div class="empty"><h2>{{ t('Chưa có video phù hợp','No matching videos') }}</h2><a class="button" href="/studio">{{ t('Thêm video','Add video') }}</a></div>{% endfor %}
+</div>
+<div class="actions section">{% if page>1 %}<a href="{{ library_page(page-1) }}">{{ t('Trang trước','Previous page') }}</a>{% endif %}{% if more %}<a href="{{ library_page(page+1) }}">{{ t('Trang sau','Next page') }}</a>{% endif %}</div>
+{% endblock %}

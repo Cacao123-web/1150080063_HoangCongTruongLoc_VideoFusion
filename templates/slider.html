@@ -1,0 +1,28 @@
+{% set source_duration = v.duration if v is defined else none %}
+{% set default_minutes = slider_default_minutes|default(me.default_minutes if me else 3) %}
+{% set default_seconds = slider_default_seconds|default(0) %}
+<fieldset class="duration-control" data-source-duration="{{ source_duration if source_duration is not none else '' }}"
+          data-youtube-source="{{ 'true' if v is defined and v.source == 'youtube' else 'false' }}"
+          data-max="{{ max_target_seconds }}"
+          data-invalid="{{ t('Nhập phút và giây nguyên, giây từ 0–59 và tổng thời lượng lớn hơn 0.', 'Enter whole minutes and seconds, with seconds from 0–59 and a positive total.') }}"
+          data-over-limit="{{ t('Thời lượng đã nhập vượt giới hạn.', 'The duration exceeds the limit.') }}"
+          data-unknown="{{ t('Chưa xác định', 'Unknown') }}"
+          data-deferred="{{ t('Sẽ kiểm tra lại sau khi đọc thông tin video.', 'The limit will be checked again after reading the video metadata.') }}">
+    <legend>{{ t('Thời lượng tóm tắt', 'Summary duration') }}</legend>
+    <div class="row">
+        <label>{{ t('Phút', 'Minutes') }}<input type="number" name="target_minutes" min="0" max="{{ max_target_seconds // 60 }}" step="1" value="{{ default_minutes }}" required></label>
+        <label>{{ t('Giây', 'Seconds') }}<input type="number" name="target_seconds" min="0" max="59" step="1" value="{{ default_seconds }}" required></label>
+    </div>
+    <div class="actions">
+        {% for seconds, label in [(30, t('30 giây', '30 seconds')), (60, t('1 phút', '1 minute')), (120, t('2 phút', '2 minutes')), (180, t('3 phút', '3 minutes')), (300, t('5 phút', '5 minutes'))] %}
+        <button type="button" class="outline small" data-preset="{{ seconds }}" {% if source_duration is not none and seconds >= source_duration %}disabled{% endif %}>{{ label }}</button>
+        {% endfor %}
+    </div>
+    <div aria-live="polite">
+        <div>{{ t('Video gốc', 'Original video') }}: <output data-original>{{ source_duration|int|clock if source_duration is not none else t('Chưa xác định', 'Unknown') }}</output></div>
+        <div>{{ t('Thời lượng tóm tắt mong muốn', 'Desired summary duration') }}: <output data-desired>{{ (default_minutes * 60 + default_seconds)|clock }}</output></div>
+        <small>{{ t('Thời lượng tối đa', 'Maximum duration') }}: <output data-limit>{{ max_target_seconds|clock }}</output>. {{ t('Phải ngắn hơn video gốc.', 'Must be shorter than the original.') }}</small>
+        <div data-deferred-note hidden></div>
+        <div data-duration-error class="muted"></div>
+    </div>
+</fieldset>

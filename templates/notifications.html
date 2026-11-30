@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>{{ t('Thông báo','Notifications') }}</h1>
+<form method="post" action="{{ url_for('read_notifications') }}"><input type="hidden" name="csrf" value="{{ csrf() }}"><button class="outline">{{ t('Đánh dấu tất cả đã đọc','Mark all as read') }}</button></form>
+<section class="card section">
+{% for n in items %}
+<article class="segment">
+<h3>{{ n.title }} · {{ status(n.state) }}</h3><p>{{ n.created|localtime }} · {{ t('Đã đọc','Read') if n.read_at else t('Chưa đọc','Unread') }}</p>
+<form class="actions" method="post" action="{{ url_for('read_notifications') }}">
+<input type="hidden" name="csrf" value="{{ csrf() }}"><input type="hidden" name="job" value="{{ n.job_id }}"><input type="hidden" name="state" value="{{ n.state }}">
+<button name="open" value="1">{{ t('Mở tác vụ','Open job') }}</button>{% if not n.read_at %}<button class="outline">{{ t('Đánh dấu đã đọc','Mark as read') }}</button>{% endif %}
+</form></article>
+{% else %}<p>{{ t('Khi có bản chờ duyệt, video hoàn thành hoặc lỗi, thông báo sẽ xuất hiện ở đây.','Review requests, finished videos and failures appear here.') }}</p>{% endfor %}
+</section>
+<div class="actions">{% if page>1 %}<a href="?page={{ page-1 }}">{{ t('Trang trước','Previous page') }}</a>{% endif %}{% if more %}<a href="?page={{ page+1 }}">{{ t('Trang sau','Next page') }}</a>{% endif %}</div>
+{% endblock %}

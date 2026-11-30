@@ -1,0 +1,11 @@
+<input type="hidden" name="mode" value="review_story">
+{% if gemini_enabled() %}
+<p class="muted note">{{ t('Chế độ Gemini gửi hình ảnh và âm thanh của video tới Google để xử lý.', 'Gemini mode sends the video and its audio to Google for processing.') }}</p>
+{% endif %}
+<label>{{ t('Ngôn ngữ lời kể','Narration language') }}
+  <select name="output_language" required>
+    {% if gemini_enabled() %}<option value="auto" selected>{{ t('Theo ngôn ngữ nguồn', 'Match source language') }}</option>{% endif %}
+    <option value="vi" {% if not gemini_enabled() and t('vi','en') == 'vi' %}selected{% endif %}>Tiếng Việt</option>
+    <option value="en" {% if not gemini_enabled() and t('vi','en') == 'en' %}selected{% endif %}>English</option>
+  </select>
+</label>

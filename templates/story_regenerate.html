@@ -1,0 +1,7 @@
+{% extends 'base.html' %}
+{% block content %}
+<a class="back" href="{{ url_for('result', ident=j.id) }}">{{ t('Quay lại kết quả','Back to result') }}</a>
+<h1>{{ t('Sửa kịch bản','Edit script') }} · {{ v.title }}</h1>
+{% if error %}<p class="alert error" role="alert">{{ job_error(error) }}</p>{% endif %}
+{% include 'story_editor.html' %}
+{% endblock %}

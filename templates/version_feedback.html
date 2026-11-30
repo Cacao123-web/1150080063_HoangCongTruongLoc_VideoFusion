@@ -1,0 +1,13 @@
+<section id="feedback" class="card section"><h2>{{ t('Phản hồi chất lượng','Quality feedback') }}</h2>
+{% for f in [none] + feedback_items %}
+<form class="form segment" method="post" action="{{ url_for('feedback',ident=j.id) }}">
+<input type="hidden" name="csrf" value="{{ csrf() }}">
+{% if f %}<input type="hidden" name="feedback" value="{{ f.id }}"><small>{{ f.created|localtime }}</small>{% endif %}
+<label>{{ t('Loại phản hồi','Category') }}<select name="category">{% for key,label in categories.items() %}<option value="{{ key }}" {% if f and f.category==key %}selected{% endif %}>{{ t(*label) }}</option>{% endfor %}</select></label>
+<label>{{ t('Nhận xét','Comment') }}<textarea name="comment" maxlength="2000">{{ f.comment if f else '' }}</textarea></label>
+<div class="actions"><label>{{ t('Đoạn lời kể','Narration paragraph') }}<input name="paragraph" type="number" min="1" value="{{ f.paragraph if f and f.paragraph else '' }}"></label>
+<label>{{ t('Mốc nguồn (giây)','Source time (seconds)') }}<input name="seconds" type="number" min="0" step="any" value="{{ f.source_seconds if f and f.source_seconds!=none else '' }}"></label></div>
+<div class="actions"><button>{{ t('Lưu phản hồi','Save feedback') }}</button>{% if f %}<button class="danger" name="action" value="delete" formnovalidate>{{ t('Xóa phản hồi','Delete feedback') }}</button>{% endif %}</div>
+</form>
+{% endfor %}
+</section>

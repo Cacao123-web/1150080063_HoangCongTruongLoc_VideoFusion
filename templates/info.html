@@ -1,0 +1,5 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('Giới thiệu','About') if page == 'about' else t('Hướng dẫn','Guide') }} · VideoFusion{% endblock %}
+{% block content %}
+{% include 'public_about.html' if page == 'about' else 'public_guide.html' %}
+{% endblock %}

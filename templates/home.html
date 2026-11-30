@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% from 'public_ui.html' import motion, workflow_demo, signals, faq, start_link with context %}
+{% block title %}VideoFusion · {{ t('Tóm tắt video có lời kể', 'Narrated video summaries') }}{% endblock %}
+{% block content %}
+<div class="vf-public vf-home">
+  <section class="vf-split vf-hero">
+    <div>
+      <p class="vf-kicker"><span></span> {{ t('TÓM TẮT VIDEO CÓ LỜI KỂ','NARRATED VIDEO SUMMARIES') }}</p>
+      <h1>{{ t('Video dài.', 'Long videos.') }}<br><em>{{ t('Câu chuyện được kể gọn.', 'Stories told in less time.') }}</em></h1>
+      <p class="vf-lead">{{ t('Chọn video và thời lượng để tự động tạo bản tóm tắt có lời kể và phụ đề.', 'Choose a video and duration to automatically create a narrated summary with subtitles.') }}</p>
+      <div class="vf-actions">{{ start_link() }}<a class="vf-text-link" href="#workflow">{{ t('Khám phá cách hoạt động', 'Explore how it works') }} <span aria-hidden="true">↓</span></a></div>
+    </div>
+    <div class="vf-hero-media">{{ workflow_demo() }}{{ motion() }}</div>
+  </section>
+
+  <section class="vf-section" data-vf-reveal>
+    <div class="vf-section-head"><h2>{{ t('Ba nguồn để hiểu video', 'Three ways to understand a video') }}</h2></div>
+    {{ signals() }}
+  </section>
+
+  <section id="workflow" class="vf-section vf-workflow" data-vf-reveal>
+    <div class="vf-section-head"><h2>{{ t('Từ video gốc đến bản tóm tắt', 'From source video to summary') }}</h2><a class="vf-text-link" href="/guide">{{ t('Xem hướng dẫn', 'Read the guide') }} ↗</a></div>
+    <ol class="vf-steps">
+      {% for title, detail in [
+        (t('Thêm video','Add a video'), t('Tải tệp từ máy hoặc nhập liên kết YouTube.','Upload a local file or paste a YouTube link.')),
+        (t('Chọn mục tiêu','Set the target'), t('Chọn thời lượng đầu ra. Kiểm tra ngôn ngữ khi có kết quả nhận diện.','Choose an output duration. Check the language once it is detected.')),
+        (t('Phân tích nguồn','Analyze the source'), t('Đọc lời nói và lấy mẫu hình ảnh dọc toàn bộ video.','Read speech and sample images across the full video.')),
+        (t('Duyệt lời kể','Approve the narration'), t('Đọc, sửa tổng quan và kịch bản. Cập nhật đoạn nguồn nếu đổi lời kể.','Review and edit the overview and script. Update source references if you change the narration.')),
+        (t('Dựng và tải','Render and download'), t('Xem video, tải kết quả và mở lại từ lịch sử.','Watch, download and revisit the result from your history.'))
+      ] %}
+      <li><span aria-hidden="true">{{ '%02d'|format(loop.index) }}</span><h3>{{ title }}</h3><p>{{ detail }}</p></li>
+      {% endfor %}
+    </ol>
+  </section>
+
+  <section class="vf-section vf-split" data-vf-reveal>
+    <div class="vf-output" aria-hidden="true">
+      <div class="vf-output-preview"><span>▤</span><i></i><i></i></div>
+      <div class="vf-output-files"><b>MP4</b><b>TXT</b><b>SRT</b></div>
+    </div>
+    <div><h2>{{ t('Bạn nhận được gì?', 'What do you get?') }}</h2>
+      <ul class="vf-checklist">
+        <li>{{ t('Video MP4 có lời kể', 'An MP4 video with narration') }}</li>
+        <li>{{ t('Tổng quan ngắn về nội dung', 'A short overview of the content') }}</li>
+        <li>{{ t('Sửa kịch bản và tạo lại sau khi xem kết quả', 'Edit the script and regenerate after viewing the result') }}</li>
+        <li>{{ t('Phụ đề theo lời kể và lịch sử kết quả', 'Narration subtitles and result history') }}</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="vf-section" data-vf-reveal>
+    <div class="vf-section-head"><h2>{{ t('Mỗi loại video có cách tóm tắt riêng', 'Different videos call for different summaries') }}</h2></div>
+    <div class="vf-use">
+      <article><h3>{{ t('Câu chuyện và phim', 'Stories and films') }}</h3><p>{{ t('Theo dõi nhân vật, diễn biến chính và kết quả mà nguồn thể hiện.', 'Follow the characters, key developments and the outcome shown in the source.') }}</p></article>
+      <article><h3>{{ t('Bài giảng và hướng dẫn', 'Lessons and tutorials') }}</h3><p>{{ t('Giữ khái niệm, ví dụ cần thiết hoặc các bước theo thứ tự thực hiện.', 'Keep the concepts, essential examples or steps in their working order.') }}</p></article>
+      <article><h3>{{ t('Nội dung thông tin', 'Informational videos') }}</h3><p>{{ t('Tổ chức theo chủ đề, sự kiện và kết luận có căn cứ.', 'Organize the summary around the topic, events and supported conclusions.') }}</p></article>
+    </div>
+  </section>
+
+  <section class="vf-section vf-split vf-faq-section" data-vf-reveal>
+    <div><h2>{{ t('Câu hỏi thường gặp', 'Common questions') }}</h2><a class="vf-text-link" href="/guide#faq">{{ t('Xem thêm trong hướng dẫn','Find more in the guide') }} ↗</a></div>
+    {{ faq([
+      (t('Xử lý mất bao lâu?', 'How long does processing take?'), t('Thời gian phụ thuộc độ dài, nội dung video và phần cứng máy chủ. Trang tác vụ cho biết bước hiện tại và số phần đã xử lý khi có dữ liệu.', 'Processing time depends on video length, content and server hardware. The job page shows the current step and completed parts when available.')),
+      (t('Sửa lời kể ở đâu?', 'Where can I edit the narration?'), t('Trên trang kết quả, mở các mốc để đối chiếu với nguồn. Chọn Sửa kịch bản, cập nhật tổng quan hoặc lời kể rồi bấm Tạo lại.', 'On the result page, check the source ranges. Choose Edit script, update the overview or narration, then click Regenerate.')),
+      (t('Nếu YouTube bị chặn thì sao?', 'What if YouTube blocks the download?'), t('Bạn có thể tải lên bản MP4 từ máy nếu có quyền sử dụng tệp.', 'Upload a local MP4 if you have permission to use it.'))
+    ]) }}
+  </section>
+  <section class="vf-cta" data-vf-reveal><h2>{{ t('Bắt đầu với video của bạn', 'Start with your video') }}</h2>{{ start_link() }}</section>
+</div>
+{% endblock %}

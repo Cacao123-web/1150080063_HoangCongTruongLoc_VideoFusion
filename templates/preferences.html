@@ -1,0 +1,6 @@
+<form class="card form section" method="post" action="{{ url_for('preferences') }}">
+<input type="hidden" name="csrf" value="{{ csrf() }}"><h2>{{ t('Tùy chọn cá nhân','Preferences') }}</h2>
+<label>{{ t('Tên hiển thị','Display name') }}<input name="display_name" value="{{ me.display_name }}" maxlength="80"></label>
+<label>{{ t('Ngôn ngữ giao diện','Interface language') }}<select name="language"><option value="vi">Tiếng Việt</option><option value="en" {% if session.get('lang')=='en' %}selected{% endif %}>English</option></select></label>
+<label>{{ t('Thời lượng mặc định (phút)','Default target (minutes)') }}<input required name="minutes" type="number" min="1" max="10" value="{{ me.default_minutes }}"></label>
+<button>{{ t('Lưu tùy chọn','Save preferences') }}</button></form>

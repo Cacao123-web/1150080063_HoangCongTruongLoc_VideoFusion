@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% block content %}
+<a href="/videos/{{ v.id }}">← {{ v.title }}</a><h1>{{ t('So sánh phiên bản','Compare versions') }}</h1>
+<p><a href="/jobs/{{ a.id }}">{{ a.created|localtime }}</a> → <a href="/jobs/{{ b.id }}">{{ b.created|localtime }}</a></p>
+<section class="card comparison">
+{% for line in diff if line[:2]!='? ' %}{% if line[:2]=='+ ' %}<p><ins>{{ line[2:] }}</ins></p>{% elif line[:2]=='- ' %}<p><del>{{ line[2:] }}</del></p>{% else %}<p>{{ line[2:] }}</p>{% endif %}{% endfor %}
+</section>
+{% endblock %}

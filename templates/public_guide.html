@@ -1,0 +1,62 @@
+{% from 'public_ui.html' import motion, faq, start_link, illustration_label with context %}
+{% set steps = [
+  ('account', t('Đăng ký hoặc đăng nhập','Register or sign in'), t('Tạo tài khoản bằng tên 3–30 ký tự gồm chữ thường a–z, chữ số hoặc dấu gạch dưới. Dùng email hợp lệ và mật khẩu 10–128 ký tự. Nếu đã có tài khoản, đăng nhập bằng tên tài khoản.', 'Create an account with a 3–30 character username using lowercase a–z, digits or underscores. Use a valid email and a 10–128 character password. If you already have an account, sign in with your username.')),
+  ('source', t('Thêm video nguồn','Add a source video'), t('Mở Studio và tải tệp MP4, MOV, MKV, WEBM hoặc AVI, hoặc dán liên kết YouTube công khai mà bạn được phép sử dụng.', 'Open Studio and upload an MP4, MOV, MKV, WEBM or AVI file, or paste a public YouTube link you have permission to use.')),
+  ('target', t('Chọn thời lượng và ngôn ngữ','Set the duration and language'), t('Nhập phút và giây, chọn ngôn ngữ lời kể rồi bấm Bắt đầu tạo. Mục tiêu tối đa 10 phút và phải ngắn hơn video gốc.', 'Enter minutes and seconds, choose the narration language, then click Start creating. The target is at most 10 minutes and must be shorter than the source.')),
+  ('analysis', t('Theo dõi phân tích','Track analysis'), t('Trang tác vụ hiển thị bước hiện tại, tổng thời gian xử lý, số phần đã hoàn thành và giờ cập nhật khi có dữ liệu.', 'The job page shows the current stage, total processing time, completed parts and the last update when available.')),
+  ('rendering', t('Dựng video tự động','Render automatically'), t('VideoFusion viết tổng quan và lời kể, tạo giọng đọc, ghép cảnh, tạo phụ đề rồi xuất MP4.', 'VideoFusion writes the overview and narration, synthesizes speech, assembles scenes, creates subtitles and exports the MP4.')),
+  ('results', t('Xem, tải và quản lý kết quả','Watch, download and manage results'), t('Trang tác vụ tự hiển thị video khi hoàn tất. Bạn có thể xem và tải MP4, kịch bản hoặc phụ đề. Trong Video của tôi, bạn có thể xem lịch sử và tạo bản mới.', 'The job page displays the video when processing finishes. You can watch it and download the MP4, script or subtitles. In My videos, revisit history or create another summary.')),
+  ('review', t('Sửa kịch bản sau khi xem kết quả','Edit the script after viewing the result'), t('Chọn Sửa kịch bản trên trang kết quả. Mở các mốc để đối chiếu với video gốc. Bấm Tạo lại để dựng phiên bản mới từ nội dung đã sửa.', 'Choose Edit script on the result page. Open the referenced ranges to check the original. Click Regenerate to render a new version from your edits.'))
+] %}
+<div class="vf-public vf-guide">
+  <section class="vf-split vf-hero vf-guide-hero">
+    <div><p class="vf-kicker"><span></span> VideoFusion</p><h1>{{ t('Hướng dẫn', 'User') }} <em>{{ t('sử dụng', 'guide') }}</em></h1><p class="vf-lead">{{ t('Từ video nguồn đến bản tóm tắt có lời kể.', 'From source video to narrated summary.') }}</p><div class="vf-actions">{{ start_link() }}{{ motion() }}</div></div>
+    <nav class="vf-toc" aria-label="{{ t('Mục lục', 'Table of contents') }}"><h2>{{ t('Mục lục', 'On this page') }}</h2><ol>{% for key, title, detail in steps %}<li><a href="#{{ key }}">{{ title }}</a></li>{% endfor %}</ol><a class="vf-text-link" href="#faq">{{ t('Câu hỏi thường gặp', 'Frequently asked questions') }} ↓</a></nav>
+  </section>
+
+  <div class="vf-guide-steps">
+  {% for key, title, detail in steps %}
+    <section id="{{ key }}" class="vf-guide-step vf-split" data-vf-reveal>
+      <div class="vf-guide-copy">
+        <p class="vf-kicker">{{ t('BƯỚC','STEP') }} {{ '%02d'|format(loop.index) }}</p><h2>{{ title }}</h2><p>{{ detail }}</p>
+        {% if key == 'account' %}<div class="vf-actions"><a class="vf-text-link" href="{{ '/account' if me else '/login' }}">{{ t('Tài khoản', 'Account') if me else t('Đăng nhập', 'Sign in') }} ↗</a>{% if not me %}<a class="vf-text-link" href="/register">{{ t('Đăng ký', 'Sign up') }} ↗</a>{% endif %}</div>
+        {% elif key == 'source' %}<p class="vf-note">{{ t('Giới hạn yêu cầu tải lên:', 'Upload request limit:') }} <strong>{{ config.MAX_CONTENT_LENGTH // (1024 * 1024) }} MB</strong>. {{ t('Giới hạn thời lượng mặc định của máy chủ là 2 giờ cho mỗi nguồn.', 'The default server duration limit is two hours per source.') }}</p>
+        {% elif key == 'target' %}<p class="vf-note">{{ t('Bản dựng có thể ngắn hơn mục tiêu đã chọn.', 'The result can be shorter than the selected target.') }}</p>
+        {% elif key == 'results' and me %}<a class="vf-text-link" href="/videos">{{ t('Mở Video của tôi','Open My videos') }} ↗</a>{% endif %}
+      </div>
+      <figure class="vf-guide-art vf-guide-{{ key }}" data-vf-motion>
+        <figcaption><span class="vf-live-dot"></span>{{ illustration_label() }}</figcaption>
+        <div class="vf-mock">
+          {% if key == 'account' %}
+            <strong>{{ t('Tạo tài khoản','Create account') }}</strong><div class="vf-mock-field">{{ t('Tên tài khoản','Username') }}</div><div class="vf-mock-field">{{ t('Mật khẩu','Password') }} <i class="vf-mock-caret"></i></div>
+          {% elif key == 'source' %}
+            <div class="vf-mock-tabs"><span>{{ t('Tệp từ máy','Local file') }}</span><span>YouTube</span></div><div class="vf-mock-drop"><span>↑</span><strong>nguon.mp4</strong></div>
+          {% elif key == 'target' %}
+            <strong>{{ t('Thời lượng mục tiêu','Target duration') }} <span>3 {{ t('phút','min') }}</span></strong><div class="vf-mock-field">{{ t('Phút','Minutes') }} <b>3</b></div><div class="vf-mock-field">{{ t('Giây','Seconds') }} <b>0</b></div><div class="vf-mock-field">{{ t('Ngôn ngữ đầu ra','Output language') }} <b>{{ t('Tiếng Việt','English') }}</b></div>
+          {% elif key == 'analysis' %}
+            <strong>{{ t('Phân tích nguồn','Analyzing source') }}</strong><div class="vf-mock-scan" aria-hidden="true"><i></i><i></i><i></i></div><div class="vf-mock-field">{{ t('Nhận dạng lời nói','Speech recognition') }}</div>
+          {% elif key == 'review' %}
+            <strong>{{ t('Kịch bản lời kể','Narration script') }}</strong><div class="vf-mock-field">#02 · 00:35–00:48</div><div class="vf-mock-line"><i></i><i></i><i></i></div>
+          {% elif key == 'rendering' %}
+            <strong>{{ t('Đang dựng video','Rendering video') }}</strong><div class="vf-mock-line"><i></i><i></i><i></i></div><div class="vf-mock-action">{{ t('Ghép cảnh','Assembling scenes') }}</div>
+          {% else %}
+            <div class="vf-mock-player" aria-hidden="true"><i></i><i></i><i></i></div><div class="vf-output-files"><b>MP4</b><b>TXT</b><b>SRT</b></div>
+          {% endif %}
+        </div>
+      </figure>
+    </section>
+  {% endfor %}
+  </div>
+
+  <section id="faq" class="vf-section vf-split vf-faq-section" data-vf-reveal>
+    <h2>{{ t('Câu hỏi thường gặp', 'Frequently asked questions') }}</h2>
+    {{ faq([
+      (t('YouTube bị chặn thì làm gì?','What if YouTube blocks the download?'), t('YouTube có thể yêu cầu xác minh hoặc giới hạn tải. Nếu có quyền sử dụng, hãy tải bản MP4 từ thiết bị vào Studio.', 'YouTube can require verification or restrict downloads. Upload an MP4 from your device if you have permission to use it.')),
+      (t('Tại sao xử lý lâu?','Why is processing taking a while?'), t('Thời gian tùy video, phần cứng và số phần cần phân tích. Xem giai đoạn và giờ cập nhật gần nhất. Bạn có thể mở lại tác vụ từ Video của tôi.', 'Timing depends on the video, hardware and number of parts. Check the stage and last update. You can reopen the job from My videos.')),
+      (t('Chọn ngôn ngữ lời kể ở đâu?','Where do I choose the narration language?'), t('Chọn Tiếng Việt hoặc English trong Studio trước khi bấm Bắt đầu tạo.', 'Choose Vietnamese or English in Studio before clicking Start creating.')),
+      (t('Kịch bản có chi tiết sai thì sao?','What if the script contains a mistake?'), t('Từ kết quả, mở mốc video gốc để đối chiếu, chọn Sửa kịch bản rồi bấm Tạo lại.', 'From the result, check the source timestamps, choose Edit script, then click Regenerate.')),
+      (t('Lời kể dài hơn thời lượng đã chọn?','What if narration exceeds the target?'), t('Quay lại sửa kịch bản, giữ ý chính và phần kết. Bạn cũng có thể tạo tác vụ mới với mục tiêu dài hơn.', 'Go back to edit the script while retaining key points and the ending. You can also create another job with a longer target.')),
+      (t('Hủy tác vụ ở đâu?','Where can I cancel a job?'), t('Mở tác vụ đang chờ, đang xử lý hoặc chờ duyệt và chọn Hủy tác vụ. Nếu muốn xóa riêng bản tóm tắt, dùng nút xóa trên trang kết quả.', 'Open a queued, running or awaiting-review job and choose Cancel job. To remove only one summary, use the delete button on its result page.'))
+    ]) }}
+  </section>
+</div>

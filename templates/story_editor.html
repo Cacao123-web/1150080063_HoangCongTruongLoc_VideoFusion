@@ -1,0 +1,56 @@
+{% set draft = j.draft or {} %}
+{% set previous = j.review_scripts.approved|default([]) if j.review_scripts else [] %}
+{% set subtitles = draft.get('subtitles', report.subtitle_options|default({})) %}
+<div class="workspace-editor">
+<aside class="card source-preview">
+<h2>{{ t('Video nguồn','Source video') }}</h2>
+<video id="source-player" class="player" poster="/videos/{{ v.id }}/thumbnail" controls preload="metadata" src="/media/{{ j.id }}/original"></video><canvas id="scene-thumbnail" class="video-thumb" hidden aria-label="{{ t('Ảnh cảnh đang xem','Current scene thumbnail') }}"></canvas>
+<p>{{ t('Chọn mốc để phát khoảng tương ứng. Dừng hoặc tua bằng điều khiển trên video.','Select a range to play it. Use the video controls to pause or seek.') }}</p>
+</aside>
+<section class="card">
+<h2>{{ t('Bản nháp lời kể','Narration draft') }}</h2>
+<form class="form" id="story-editor" data-language="{{ report.ai.language }}" method="post" {% if version_id %}action="{{ url_for('regenerate', ident=j.id) }}"{% else %}action="{{ url_for('approve_script', ident=j.id) }}" data-save="{{ url_for('save_draft',ident=j.id) }}"{% endif %}>
+<input type="hidden" name="csrf" value="{{ csrf() }}">
+{% if version_id %}<input type="hidden" name="version_id" value="{{ version_id }}">{% endif %}
+<input type="hidden" name="revision" value="{{ j.draft_revision }}">
+<label>{{ t('Tổng quan','Overview') }}<textarea name="overview" required maxlength="2000">{{ submitted_overview if submitted_overview is defined else draft.get('overview', j.review_scripts.overview|default(report.ai.overview) if j.review_scripts else report.ai.overview) }}</textarea></label>
+{% for item in report.draft_story %}
+{% set i = loop.index0 %}
+{% set refs = draft.sources[i] if draft else (previous[i].sources|join(', ') if previous else item.sources|join(', ')) %}
+<fieldset class="segment" data-paragraph data-original="{{ item.text }}" data-voice="{{ report.prior_narration_seconds[i] if report.prior_narration_seconds else '' }}">
+<legend>{{ t('Lời kể','Narration') }} {{ loop.index }}</legend>
+<label>{{ t('Văn bản','Text') }}<textarea name="scripts" maxlength="4000" required>{{ submitted_scripts[i]|default(item.text) if submitted_scripts is defined else (draft.scripts[i] if draft else (previous[i].text if previous else item.text)) }}</textarea></label>
+<p class="alert" data-review {% if not draft or draft.scripts[i]==item.text %}hidden{% endif %}>{{ t('Lời kể đã thay đổi. Hãy kiểm tra lại cảnh minh họa.','Narration changed. Review the illustration ranges.') }}</p>
+<label>{{ t('Mã bằng chứng nguồn','Source evidence IDs') }}<input name="sources" maxlength="80" value="{{ submitted_sources[i]|default(refs) if submitted_sources is defined else refs }}"></label>
+<details>
+<summary>{{ t('Bằng chứng đề xuất','Suggested evidence') }}</summary>
+{% for ref in item.sources %}{% for c in report.ai.chapters if c.id==ref %}
+<p><button type="button" class="outline" data-start="{{ c.start }}" data-end="{{ c.end }}">▶ #{{ ref }} · {{ '%.1f'|format(c.start) }}–{{ '%.1f'|format(c.end) }} s</button></p>
+<p>{{ c.summary }} {{ c.visual_description }}</p>
+{% for speech in report.transcript if speech.start<c.end and speech.end>c.start %}<blockquote>{{ speech.text }}</blockquote>{% endfor %}
+{% else %}<p>{{ t('Chưa có cảnh phù hợp.','No matching range available.') }}</p>{% endfor %}{% else %}<p>{{ t('Chưa có cảnh phù hợp.','No matching range available.') }}</p>{% endfor %}
+</details>
+<label>{{ t('Khoảng cảnh tùy chỉnh (giây)','Custom scene ranges (seconds)') }}
+<textarea name="ranges_{{ i }}" data-ranges rows="3" placeholder="12.5, 20">{% for range in (draft.ranges[i] if draft else (previous[i].ranges|default([]) if previous else [])) %}{{ range[0] }}, {{ range[1] }}{{ '\n' if not loop.last }}{% endfor %}</textarea></label>
+<small>{{ t('Mỗi dòng gồm thời điểm bắt đầu, kết thúc. Xóa dòng để bỏ khoảng đó. Nếu để trống, dùng lựa chọn tự động từ bằng chứng.','Enter start and end on each line. Remove a line to remove its range. Leave blank to use automatic selection from evidence.') }}</small>
+<div data-range-preview class="actions"></div><output data-range-duration aria-live="polite"></output>
+</fieldset>
+{% endfor %}
+<details><summary>{{ t('Tra cứu tất cả bằng chứng','Browse all evidence') }}</summary>
+{% for c in report.ai.chapters %}<p><button type="button" class="outline" data-start="{{ c.start }}" data-end="{{ c.end }}">▶ #{{ c.id }} · {{ '%.1f'|format(c.start) }}–{{ '%.1f'|format(c.end) }} s</button> {{ c.summary }} {{ c.visual_description }}</p>{% endfor %}
+</details>
+<fieldset class="segment">
+<legend>{{ t('Phụ đề','Subtitles') }}</legend>
+<label><input type="checkbox" name="burn" value="1" {% if subtitles.burn %}checked{% endif %}> {{ t('Gắn phụ đề vào MP4','Burn subtitles into the MP4') }}</label>
+{% for key,label,options,default in [
+('size',t('Cỡ chữ','Text size'), [('small',t('Nhỏ','Small')),('medium',t('Vừa','Medium')),('large',t('Lớn','Large'))], 'medium'),
+('color',t('Màu chữ','Text color'), [('white',t('Trắng','White')),('yellow',t('Vàng','Yellow'))], 'white'),
+('background',t('Nền và viền','Background and outline'), [('outline',t('Viền đen','Black outline')),('box',t('Nền đen','Black box'))], 'outline'),
+('position',t('Vị trí','Position'), [('bottom',t('Dưới','Bottom')),('top',t('Trên','Top'))], 'bottom')] %}
+<label>{{ label }}<select name="{{ key }}">{% for value,name in options %}<option value="{{ value }}" {% if subtitles.get(key,default)==value %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+{% endfor %}
+<div class="caption-preview" data-caption-preview><span>{{ t('Xem trước phụ đề','Subtitle preview') }}</span></div>
+</fieldset>
+<p id="draft-status" role="status" data-saved="{{ j.draft_saved_at.isoformat() if j.draft_saved_at else '' }}"></p>
+<div class="actions">{% if version_id %}<button>{{ t('Tạo lại','Regenerate') }}</button>{% else %}<button type="button" id="save-draft" class="outline">{{ t('Lưu bản nháp','Save draft') }}</button><button>{{ t('Duyệt và dựng video','Approve and render') }}</button>{% endif %}</div>
+</form></section></div>

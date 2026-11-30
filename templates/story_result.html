@@ -1,0 +1,81 @@
+{% if j.mode == 'review_story' and report and j.state in ['awaiting_review', 'done'] %}
+<section class="card">
+  {% set detection = report.language_detection %}
+  <p>{{ t('Ngôn ngữ nhận diện','Detected language') }} ·
+  {% if detection.detected %}{{ detection.detected|join(', ')|upper }}{% else %}{{ t('Chưa xác định','Undetected') }}{% endif %}
+  {% if detection.reason == 'mixed' %} · {{ t('Nhiều ngôn ngữ','Multiple languages') }}
+  {% elif detection.reason == 'uncertain' %} · {{ t('Độ tin cậy thấp hoặc ngoài Việt/Anh','Low confidence or outside Vietnamese/English') }}
+  {% elif detection.reason == 'no_speech' %} · {{ t('Không nhận diện được lời nói','No speech detected') }}{% endif %}</p>
+  {% if report.ai.language %}<p>{{ t('Ngôn ngữ đầu ra','Output language') }} · {{ report.ai.language|upper }}</p>{% endif %}
+  {% if report.low_confidence_speech %}
+  <p class="alert">{{ t('Có đoạn nhận dạng lời nói chưa rõ. Hãy đối chiếu các chi tiết quan trọng với video gốc.', 'Some speech was recognized with low confidence. Check important details against the original video.') }}</p>
+  {% endif %}
+  {% if 'story_uncondensed_blocks' in report.warnings %}
+  <p class="alert">{{ t('Một số đoạn cần đối chiếu kỹ vì mô hình phải dùng bằng chứng thô khi tổng hợp.', 'Check the source carefully. The model used raw evidence for some intervals during synthesis.') }}</p>
+  {% endif %}
+  {% if j.state == 'awaiting_review' %}
+  {% if report.draft_story %}<details><summary>{{ t('Đổi ngôn ngữ kịch bản','Change script language') }}</summary>{% endif %}
+  <form class="form section" method="post" action="{{ url_for('story_language', ident=j.id) }}" {% if report.draft_story %}data-confirm="{{ t('Tạo lại kịch bản theo ngôn ngữ đã chọn? Thao tác này thay thế bản nháp hiện tại.','Draft again in the selected language? This replaces the current draft.') }}"{% endif %}>
+    <input type="hidden" name="csrf" value="{{ csrf() }}"><input type="hidden" name="revision" value="{{ j.draft_revision }}">
+    <label>{{ t('Ngôn ngữ đầu ra','Output language') }}
+      <select name="language" required>
+        <option value="">{{ t('Chọn ngôn ngữ','Choose a language') }}</option>
+        <option value="vi" {% if report.ai.language == 'vi' %}selected{% endif %}>Tiếng Việt</option>
+        <option value="en" {% if report.ai.language == 'en' %}selected{% endif %}>English</option>
+      </select>
+    </label>
+    {% if report.source_has_audio %}
+    <label><input type="checkbox" name="correct_source" value="1">
+      {{ t('Đây cũng là ngôn ngữ lời nói gốc. Nhận dạng lại lời nói nếu đã nhận diện sai.',
+           'This is also the spoken source language. Transcribe again if detection was wrong.') }}
+    </label>
+    {% endif %}
+    <button>{{ t('Tạo kịch bản theo ngôn ngữ này','Draft in this language') }}</button>
+  </form>
+  {% if report.draft_story %}</details>{% endif %}
+  {% endif %}
+</section>
+{% if j.state == 'done' and report.ai.overview %}
+<section class="card section">
+  <h2>{{ t('Video này nói về điều gì?','What is this video about?') }}</h2>
+  <p>{{ report.ai.overview }}</p>
+</section>
+{% endif %}
+{% if j.state == 'done' %}
+<section class="card section">
+  <video class="player" controls preload="metadata" src="/media/{{ j.id }}/summary">
+    <track kind="subtitles" src="/media/{{ j.id }}/captions" srclang="{{ report.ai.language }}" label="{{ report.ai.language|upper }}"{% if not (report.subtitle_options and report.subtitle_options.burn) %} default{% endif %}>
+  </video>
+  <p>{{ t('Thời lượng kết quả','Result duration') }} · {{ '%.1f'|format(report.output_duration) }} s</p>
+  {% if report.completion == 'longer' %}
+  <p>{{ t('Bản lời kể có dẫn nguồn vẫn dài hơn mục tiêu sau khi điều chỉnh. Thời lượng mục tiêu:', 'The sourced narration remained longer than requested after adjustment. Target duration:') }} {{ report.requested_target_seconds }} s.</p>
+  {% endif %}
+  {% if report.completion == 'shorter' %}
+  <p>{{ t('Lời kể có căn cứ đạt thời lượng hiển thị ở trên sau các lượt điều chỉnh. Mục tiêu đã chọn là', 'The supported narration reached the duration shown above after adjustment. The requested duration was') }} {{ report.requested_target_seconds }} s.</p>
+  {% if report.completion_reason == 'supported_narration_below_target' %}
+  <p>{{ t('Bản lời kể có dẫn nguồn vẫn ngắn hơn mục tiêu sau khi đo giọng Piper và kiểm tra các cảnh minh họa.', 'The sourced narration remained shorter than requested after measuring the Piper voice track and checking the supporting footage.') }}</p>
+  {% endif %}
+  {% endif %}
+  <div class="actions">
+    <a class="button" href="/media/{{ j.id }}/summary?download=1">{{ t('Tải video','Download video') }}</a>
+    <a href="/media/{{ j.id }}/script?download=1">{{ t('Tải kịch bản','Download script') }}</a>
+    <a href="/media/{{ j.id }}/subtitles?download=1">{{ t('Tải phụ đề','Download subtitles') }}</a>
+    <a href="/media/{{ j.id }}/captions?download=1">{{ t('Tải VTT','Download VTT') }}</a>
+    <a href="/media/{{ j.id }}/report?download=1">{{ t('Tải báo cáo','Download report') }}</a>
+  </div>
+  <a class="button outline" href="{{ url_for('regenerate', ident=j.id) }}">{{ t('Sửa kịch bản','Edit script') }}</a>
+  <h2>{{ t('Lời kể dùng trong video','Narration used in the video') if j.auto_render else t('Lời kể đã duyệt','Approved narration') }}</h2>
+  {% for item in report.approved_story %}
+  {% set index = loop.index0 %}
+  <p>{{ item.text }}{% if report.paragraph_narration_seconds %} · {{ t('Giọng kể','Narration') }} {{ report.paragraph_narration_seconds[index] }} s{% endif %}</p>
+  <p>{% for scene in report.selected if scene.paragraph == index %}
+    <a href="/media/{{ j.id }}/original#t={{ scene.start }},{{ scene.end }}" target="_blank" rel="noopener">▶ {{ '%.1f'|format(scene.start) }}–{{ '%.1f'|format(scene.end) }} s</a>
+  {% endfor %}</p>
+  {% endfor %}
+</section>
+{% else %}
+{% if report.draft_validation_error %}<p class="alert error" role="alert">{{ job_error(report.draft_validation_error) }}</p>{% endif %}
+{% if report.draft_story %}{% include 'story_editor.html' %}{% endif %}
+<form method="post" action="/jobs/{{ j.id }}/cancel"><input type="hidden" name="csrf" value="{{ csrf() }}"><button class="outline">{{ t('Hủy tác vụ','Cancel job') }}</button></form>
+{% endif %}
+{% endif %}

@@ -1,0 +1,306 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('Thực nghiệm','Experiments') }} · VideoFusion{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='experiments.css') }}">
+<script defer src="{{ url_for('static', filename='experiments.js') }}"></script>
+{% endblock %}
+{% macro method_label(row) %}
+<span class="experiment-method" data-mode="{{ row.mode }}"><span class="experiment-dot" aria-hidden="true"></span>{{ row.name }}</span>
+{% endmacro %}
+{% macro info(id, label, message) %}
+<button type="button" class="outline experiment-info" popovertarget="{{ id }}" aria-label="{{ label }}">ⓘ</button>
+<div id="{{ id }}" class="experiment-info-popup" popover>{{ message }}</div>
+{% endmacro %}
+{% block content %}
+<div class="experiment-page" data-preview-preparing="{{ t('Đang chuẩn bị bản xem trước tương thích…','Preparing a compatible preview…') }}" data-preview-failed="{{ t('Không phát được bản xem trước trên trình duyệt.','The browser could not play this preview.') }}">
+  <div class="page-heading">
+    <h1>{{ t('So sánh phương pháp chọn đoạn video','Compare video segment selection methods') }}</h1>
+    <p>{{ t('Chạy tuần tự năm phương pháp trên cùng nguồn, thời lượng mục tiêu và cấu hình phân đoạn.','Run five methods in sequence with the same source, target duration and segment window.') }}</p>
+  </div>
+  {% include 'admin_nav.html' %}
+
+  <section class="card experiment-section" id="experiment-create">
+    <h2>{{ t('Chọn video thực nghiệm','Choose an experiment video') }}</h2>
+    <form class="experiment-search" method="get" action="{{ url_for('experiments') }}#experiment-create">
+      {% if batch %}<input type="hidden" name="batch" value="{{ batch }}">{% endif %}
+      <label>{{ t('Tìm theo tên video hoặc người dùng','Search by video title or user') }}
+        <input type="search" name="q" value="{{ term }}" maxlength="100">
+      </label>
+      <button class="outline">{{ t('Tìm kiếm','Search') }}</button>
+    </form>
+    {% if not videos %}<p class="muted">{{ t('Không tìm thấy video nguồn trên trang này.','No source videos found on this page.') }}</p>{% endif %}
+    <form class="form" method="post" data-experiment-create data-checking="{{ t('Đang kiểm tra tệp nguồn…','Checking the source file…') }}" data-check-failed="{{ t('Không thể kiểm tra video. Hãy chọn lại hoặc tải lại trang.','Could not check the video. Select it again or reload the page.') }}">
+      <input type="hidden" name="csrf" value="{{ csrf() }}">
+      <input type="hidden" name="submission" value="{{ submission }}">
+      <label>{{ t('Video nguồn','Source video') }}
+        <select name="video_id" required>
+          <option value="">{{ t('Chọn một video','Select a video') }}</option>
+          {% for v in videos %}
+          <option value="{{ v.id }}" data-source="{{ url_for('experiment_source', ident=v.id) }}" data-duration="{{ v.duration or '' }}" data-reason="{{ v.reason or '' }}">
+            {{ v.title }} · @{{ v.username }} · {{ v.duration|clock }} · {{ v.created|localtime }}{% if v.reason %} · {{ v.reason }}{% endif %}
+          </option>
+          {% endfor %}
+        </select>
+      </label>
+      {% if page > 1 or more %}
+      <nav class="actions" aria-label="{{ t('Trang video nguồn','Source video pages') }}">
+        {% if page > 1 %}<a class="button outline small" href="{{ url_for('experiments', q=term, page=page-1, batch=batch) }}#experiment-create">{{ t('Trang trước','Previous page') }}</a>{% endif %}
+        {% if more %}<a class="button outline small" href="{{ url_for('experiments', q=term, page=page+1, batch=batch) }}#experiment-create">{{ t('Trang sau','Next page') }}</a>{% endif %}
+      </nav>
+      {% endif %}
+      <p class="muted" data-source-message role="status" hidden></p>
+      <div class="experiment-source" data-source-selected hidden>
+        <img alt="" data-source-thumbnail width="160">
+        <div>
+          <strong data-source-title></strong>
+          <p><span data-source-owner></span> · <span data-source-date></span> · <span data-source-duration-label></span></p>
+          <button type="button" class="outline small" data-preview-toggle aria-expanded="false" aria-controls="selected-source-preview">{{ t('Xem trước nguồn','Preview source') }}</button>
+        </div>
+      </div>
+      <div id="selected-source-preview" hidden>
+        <video class="experiment-video" data-source-video data-preview-player controls playsinline preload="none"></video>
+        <p role="status" data-preview-message hidden></p>
+        <a data-source-link>{{ t('Mở tệp nguồn','Open source file') }}</a>
+      </div>
+      {% set slider_default_minutes = 0 %}
+      {% set slider_default_seconds = 30 %}
+      {% include 'slider.html' %}
+      <button data-experiment-run data-submitting="{{ t('Đang tạo nhóm…','Creating group…') }}" disabled>{{ t('Chạy năm phương pháp','Run five methods') }}</button>
+      <noscript>{{ t('Bật JavaScript để chọn và kiểm tra video nguồn.','Enable JavaScript to select and check the source video.') }}</noscript>
+    </form>
+
+    <dl class="experiment-methods">
+      {% for mode, vi, en in [
+        ('visual', 'Dựa vào mức thay đổi biểu đồ màu giữa các khung hình.', 'Uses changes in color histograms between video frames.'),
+        ('audio', 'Điểm âm thanh bằng RMS cộng 0,5 lần trung bình max(0, ΔRMS) giữa các khung 50 ms.', 'Scores RMS plus 0.5 times the mean max(0, ΔRMS) between 50 ms frames.'),
+        ('text', 'Phân tích nội dung lời nói sau khi chuyển thành văn bản. Điểm TF-IDF đo độ gần với nội dung chung.', 'Analyzes speech after transcription. TF-IDF scores how close a segment is to the overall content.'),
+        ('fusion', 'Dùng trọng số 0,3 cho hình ảnh, 0,2 cho âm thanh và 0,5 cho ngôn ngữ. Chuẩn hóa lại trên các nguồn có dữ liệu.', 'Uses weights of 0.3 for visual, 0.2 for audio and 0.5 for language. Available signals are renormalized.'),
+        ('adaptive', 'Nhân trọng số ngôn ngữ với độ tin cậy nhận dạng lời nói của từng đoạn, rồi chuẩn hóa lại.', 'Scales the language weight by the speech recognition confidence of each segment, then renormalizes.')
+      ] %}
+      <div><dt>{{ method_label(dict(mode=mode, name=experiment_mode_name(mode))) }}</dt><dd>{{ t(vi,en) }}</dd></div>
+      {% endfor %}
+    </dl>
+  </section>
+
+  <section class="card experiment-section" id="experiment-results">
+    <h2>{{ t('Kết quả thực nghiệm','Experiment results') }}</h2>
+    {% if group %}
+    <form method="get" class="experiment-search" action="{{ url_for('experiments') }}#experiment-results">
+      <label>{{ t('Nhóm thực nghiệm','Experiment group') }}
+        <select name="batch">
+          {% for item in groups %}
+          <option value="{{ item.batch_id }}" {% if item.batch_id == batch %}selected{% endif %}>{{ item.title }} · @{{ item.username }} · {{ item.created|localtime }} · {{ item.batch_id[:8] }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <button class="outline">{{ t('Mở nhóm','Open group') }}</button>
+    </form>
+    <dl class="experiment-group">
+      <div><dt>{{ t('Video nguồn','Source video') }}</dt><dd>{{ group.title }} · @{{ group.username }}</dd></div>
+      <div><dt>{{ t('Thời lượng yêu cầu','Requested duration') }}</dt><dd>{{ group.target|clock }}</dd></div>
+      {% if group.experiment_segment_seconds is not none %}
+      <div><dt>{{ t('Cửa sổ phân đoạn','Segment window') }}</dt><dd>{{ '%g'|format(group.experiment_segment_seconds) }} {{ t('giây','s') }}</dd></div>
+      {% endif %}
+      <div><dt>{{ t('Phương pháp hoàn thành','Methods completed') }}</dt><dd aria-live="polite"><span data-completed>{{ rows|selectattr('state','equalto','done')|list|length }}</span> / {{ rows|length }}</dd></div>
+    </dl>
+    <div class="actions">
+      <a class="button outline small" href="{{ url_for('export', batch=batch) }}">{{ t('Xuất CSV nhóm','Export group CSV') }}</a>
+    </div>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="{{ t('Bảng kết quả phương pháp','Method results table') }}">
+      <table class="experiment-table">
+        <thead><tr>
+          <th scope="col">{{ t('Phương pháp','Method') }}</th>
+          <th scope="col">{{ t('Trạng thái và tiến độ','Status and progress') }}</th>
+          <th scope="col">{{ t('Thời gian xử lý (giây)','Processing time (s)') }}
+            {{ info('processing-info', t('Giải thích thời gian xử lý','About processing time'), t('Thời gian xử lý gồm phân tích, ghép video và nạp mô hình nếu phương pháp cần. Bộ nhớ đệm có thể ảnh hưởng lần chạy sau. Thời lượng đầu ra là độ dài video tóm tắt. Thời gian chuẩn bị tham chiếu và tính điểm được tách riêng.','Processing time covers analysis, rendering and any required model loading. The cache can affect later runs. Output duration is the length of the summary video. Reference preparation and scoring are separate.')) }}
+          </th>
+          <th scope="col">{{ t('Thời lượng đầu ra (giây)','Output duration (s)') }}</th>
+          <th scope="col">{{ t('Thao tác','Action') }}</th>
+        </tr></thead>
+        <tbody>
+          {% for row in rows %}
+          <tr data-job="{{ row.id }}">
+            <th scope="row">{{ method_label(row) }}</th>
+            <td>
+              <span class="badge {{ row.state }}" data-state>{{ row.status }}</span>
+              <small data-stage {% if row.state != 'running' %}hidden{% endif %}>{{ row.stage }}</small>
+              <small data-queue {% if not row.queue_status %}hidden{% endif %}>{{ row.queue_status or '' }}</small>
+              <progress max="100" value="{{ row.progress }}" aria-label="{{ row.name }}" {% if row.state not in ['running','queued'] %}hidden{% endif %}></progress>
+              <small data-progress {% if row.state not in ['running','queued'] %}hidden{% endif %}>{{ row.progress }}%</small>
+              <small data-error {% if not row.error %}hidden{% endif %}>{{ row.error or '' }}</small>
+            </td>
+            <td data-elapsed>{{ '%.2f'|format(row.elapsed) if row.elapsed is not none else '—' }}</td>
+            <td data-output-seconds>{{ '%.2f'|format(row.output_duration) if row.output_duration is not none else '—' }}</td>
+            <td>
+              <a data-result class="small" href="#output-{{ row.id }}" {% if not row.output %}hidden{% endif %}>{{ t('Xem kết quả','View output') }}</a>
+              <span class="muted" data-no-output {% if row.state != 'done' or row.output %}hidden{% endif %}>{{ t('Tệp kết quả không có sẵn','Output file unavailable') }}</span>
+              <form method="post" data-retry action="{{ row.retry or '' }}" {% if not row.retry %}hidden{% endif %}>
+                <input type="hidden" name="csrf" value="{{ csrf() }}">
+                <button class="outline small">{{ t('Thử lại','Retry') }}</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="muted" role="status" data-poll-error hidden>{{ t('Không cập nhật được tiến độ. Hệ thống sẽ thử lại.','Progress could not be refreshed. Retrying automatically.') }}</p>
+
+    <h3>{{ t('Đối chiếu video đầu ra','Compare output videos') }}</h3>
+    <p class="muted" data-compare-empty {% if rows|selectattr('output')|list %}hidden{% endif %}>{{ t('Video sẽ xuất hiện ở đây khi có kết quả.','Videos will appear here when outputs are available.') }}</p>
+    <div class="experiment-comparison" data-comparison>
+      {% for row in rows %}
+      <article id="output-{{ row.id }}" tabindex="-1" {% if not row.output %}hidden{% endif %}>
+        <h4>{{ method_label(row) }}</h4>
+        <video class="experiment-video" {% if row.output %}src="{{ row.output }}"{% endif %} controls playsinline preload="none" aria-label="{{ row.name }}"></video>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="muted">{{ t('Chưa có nhóm thực nghiệm. Chọn một video và chạy năm phương pháp để bắt đầu.','No experiment groups yet. Choose a video and run the five methods to get started.') }}</p>
+    {% endif %}
+  </section>
+
+  {% if group %}
+  <section class="card experiment-section" id="experiment-charts"
+    data-status-url="{{ url_for('experiment_status', batch=batch) }}"
+    data-target="{{ group.target }}"
+    data-target-label="{{ t('Thời lượng yêu cầu','Requested duration') }}"
+    data-seconds="{{ t('giây','s') }}"
+    data-no-data="{{ t('Chưa có số liệu hoàn thành.','No completed measurements yet.') }}"
+    data-partial="{{ t('Mục chưa có số liệu được hiển thị bằng dấu —.','Missing measurements appear as —.') }}"
+    data-no-temporal="{{ t('Chưa có điểm theo đoạn nguồn. Xem lý do trong bảng điểm.','Source interval scores are unavailable. See the score table for details.') }}"
+    data-no-rouge="{{ t('Chưa có điểm ROUGE-1 F1. Xem lý do trong bảng điểm.','ROUGE-1 F1 scores are unavailable. See the score table for details.') }}">
+    <div class="experiment-score-heading">
+      <h2>{{ t('Bảng điểm','Score table') }}</h2>
+      <span data-score-provenance {% if reference.provenance != 'ai' or reference.checked %}hidden{% endif %}>
+        <span class="experiment-reference-badge">{{ t('Tham chiếu AI','AI reference') }}</span>
+        {{ info('ai-reference-info', t('Giải thích tham chiếu AI','About the AI reference'), t('Điểm đo mức khớp với tham chiếu do AI tạo, chưa được con người kiểm chứng.','Scores measure agreement with an AI-generated reference that has yet to be reviewed by a person.')) }}
+      </span>
+      <a class="small" href="{{ url_for('experiments', batch=batch, quality=1) }}#experiment-quality" data-open-quality>{{ t('Chi tiết đánh giá','Evaluation details') }}</a>
+    </div>
+    <p role="status" class="muted" data-evaluation-status {% if not evaluation.active and evaluation.state != 'failed' %}hidden{% endif %}>{{ evaluation.label }}</p>
+    <p class="muted" data-evaluation-reason {% if not evaluation.reason %}hidden{% endif %}>{{ evaluation.reason or '' }}</p>
+    <form method="post" action="{{ url_for('experiment_evaluate', batch=batch) }}" data-evaluation-action {% if evaluation.state not in ['idle','failed'] %}hidden{% endif %}>
+      <input type="hidden" name="csrf" value="{{ csrf() }}">
+      <input type="hidden" name="revision" value="{{ evaluation.revision or '' }}">
+      <button class="outline small">{{ t('Thử lại đánh giá','Retry evaluation') if evaluation.state == 'failed' else t('Đánh giá tự động','Evaluate automatically') }}</button>
+    </form>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="{{ t('Bảng điểm','Score table') }}">
+      <table class="experiment-score-table">
+        <thead><tr><th scope="col">{{ t('Phương pháp','Method') }}</th><th scope="col">Precision</th><th scope="col">Recall</th><th scope="col">F1</th><th scope="col">ROUGE-1 F1</th></tr></thead>
+        <tbody>
+        {% for row in rows %}
+          <tr data-score-job="{{ row.id }}">
+            <th scope="row">{{ row.name }}</th>
+            {% for key in ['precision','recall','f1','rouge1'] %}
+              {% set value = row.rouge1 if key == 'rouge1' else (row.temporal or {}).get(key) %}
+              {% set issue = row.score_issues.get('rouge1' if key == 'rouge1' else 'temporal') %}
+              <td><span data-score="{{ key }}">{{ ('%.2f%%'|format(100 * value))|replace('.', t(',', '.')) if value is not none else '—' }}</span>
+                {% if key in ['f1','rouge1'] %}<small data-score-issue="{{ key }}" {% if not issue %}hidden{% endif %}>{{ issue or '' }}</small>{% endif %}
+              </td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <h3>{{ t('Biểu đồ của nhóm','Group charts') }}</h3>
+    <div class="experiment-legend">
+      {% for row in rows %}{{ method_label(row) }}{% endfor %}
+    </div>
+    <div class="experiment-charts">
+      {% for key, vi, en in [
+        ('temporal','Precision, Recall và F1 theo đoạn nguồn','Source interval Precision, Recall and F1'),
+        ('rouge1','ROUGE-1 F1 theo văn bản','Text ROUGE-1 F1'),
+        ('elapsed','Thời gian xử lý (giây)','Processing time (s)'),
+        ('output_duration','Thời lượng video đầu ra (giây)','Output video duration (s)')
+      ] %}
+      <figure>
+        <figcaption id="chart-{{ key }}">{{ t(vi,en) }}</figcaption>
+        <div data-chart="{{ key }}" aria-labelledby="chart-{{ key }}"></div>
+        {% if key == 'temporal' %}<small>{{ t('Precision đo phần thời lượng được chọn trùng tham chiếu, Recall đo phần thời lượng tham chiếu được chọn, F1 kết hợp hai chỉ số.','Precision measures the share of selected time overlapping the reference, Recall measures the share of reference time selected, and F1 combines both.') }}</small>{% endif %}
+        {% if key == 'rouge1' %}<small>{{ t('So khớp từ trong transcript của các câu giao với đoạn đã chọn và bản tham chiếu cùng ngôn ngữ. Chuẩn hóa Unicode NFC, chữ thường và tách theo nhóm chữ hoặc số.','Matches words in transcript sentences overlapping the selected intervals against the reference in the same language. Uses Unicode NFC, case folding and letter or digit tokens.') }}</small>{% endif %}
+      </figure>
+      {% endfor %}
+    </div>
+    <noscript>{{ t('Bật JavaScript để xem biểu đồ.','Enable JavaScript to see the charts.') }}</noscript>
+    <div id="experiment-data" data-rows='{{ rows|tojson }}'
+         data-evaluation='{{ evaluation|tojson }}' data-reference='{{ reference|tojson }}' hidden></div>
+  </section>
+
+  <dialog class="card experiment-quality-dialog" id="experiment-quality" aria-labelledby="experiment-quality-title"
+    {% if request.args.get('quality') == '1' or reference_error %}data-auto-open{% endif %}
+    data-version-label="{{ t('Phiên bản','Version') }}"
+    data-retry-label="{{ t('Thử lại đánh giá','Retry evaluation') }}"
+    data-reference-time-label="{{ t('Chuẩn bị tham chiếu','Reference preparation') }}"
+    data-score-time-label="{{ t('Tính điểm','Scoring') }}"
+    data-transcript-label="{{ t('Transcript toàn nguồn có mốc thời gian','Timestamped full-source transcript') }}"
+    data-frames-label="{{ t('Mô tả khung hình lấy mẫu dọc nguồn','Sampled frame descriptions across the source') }}">
+    <div class="experiment-score-heading">
+      <h2 id="experiment-quality-title">{{ t('Chi tiết đánh giá','Evaluation details') }}</h2>
+      <form method="dialog"><button autofocus class="outline small">{{ t('Đóng','Close') }}</button></form>
+    </div>
+    <small data-evaluation-timing hidden></small>
+    <p data-reference-ai {% if reference.provenance != 'ai' or reference.checked %}hidden{% endif %}>
+      <strong>{{ t('Đánh giá sơ bộ theo tham chiếu AI','Preliminary evaluation against an AI reference') }}</strong>
+      {{ t('AI đề xuất — chưa kiểm chứng','AI proposal — unverified') }}
+    </p>
+    <p data-reference-verified {% if not reference.checked %}hidden{% endif %}>
+      {{ t('Đã được con người kiểm tra','Human-reviewed') }}
+      <span data-reference-assisted {% if not reference.generator %}hidden{% endif %}>· {{ t('Có AI hỗ trợ','AI-assisted') }}</span>
+    </p>
+    <p class="muted" data-reference-missing {% if reference.intervals or reference.text %}hidden{% endif %}>{{ t('Chưa có tham chiếu để đánh giá chất lượng','No reference available for quality evaluation') }}</p>
+    <p class="muted" data-reference-meta></p>
+    <details data-quality open>
+      <summary>{{ t('Chi tiết tham chiếu','Reference details') }}</summary>
+      <p class="muted">{{ group.title }} · @{{ group.username }} · {{ t('Thời lượng mục tiêu','Target duration') }} {{ group.target|clock }}</p>
+      {% if source_ready %}
+      <video class="experiment-video experiment-reference-video" data-reference-video data-preview-player data-compatible="{{ url_for('experiment_preview', ident=group.video_id, compatible=1) }}" controls playsinline preload="none" src="{{ url_for('experiment_preview', ident=group.video_id) }}"></video>
+      <p role="status" data-preview-message hidden></p>
+      {% else %}
+      <p class="muted">{{ t('Tệp nguồn hiện không có sẵn để xem trước.','The source file is currently unavailable for preview.') }}</p>
+      {% endif %}
+      <p data-reference-overview>{{ reference.overview or '' }}</p>
+      <ol data-reference-intervals></ol>
+      <p data-reference-text>{{ reference.text or '' }}</p>
+      <details data-reference-editor {% if reference_error or draft %}open{% endif %}>
+        <summary>{{ t('Sửa hoặc xác nhận đã kiểm tra','Edit or confirm review') }}</summary>
+      {% if reference_error %}<p class="alert error" role="alert">{{ reference_error }}</p>{% endif %}
+      {% if draft %}<p>{{ t('Nháp · Phiên bản','Draft · Version') }} {{ draft.id }}</p>{% endif %}
+      <form class="form" method="post" action="{{ url_for('experiment_reference', batch=batch) }}">
+        <input type="hidden" name="csrf" value="{{ csrf() }}">
+        <fieldset>
+          <legend>{{ t('Các khoảng quan trọng trong video nguồn','Important intervals in the source video') }}</legend>
+          <p id="experiment-time-hint" class="muted">{{ t('Dùng phút:giây, ví dụ 01:05. Có thể nhập phần lẻ như 01:05.250. Phát video rồi dừng tại vị trí muốn lấy mốc. Các khoảng giao nhau hoặc liền nhau được gộp khi lưu.','Use minutes:seconds, for example 01:05. Fractions such as 01:05.250 are allowed. Play and pause the video at the time you want to use. Overlapping or adjacent intervals merge on save.') }}</p>
+          {% macro interval(a='', b='') %}
+          <div class="experiment-interval" data-interval>
+            {% for key, value, label in [('start', a, t('Bắt đầu','Start')), ('end', b, t('Kết thúc','End'))] %}
+            <div>
+              <label>{{ label }}<input name="{{ key }}" value="{{ value }}" placeholder="00:00" maxlength="14" aria-describedby="experiment-time-hint"></label>
+              {% if source_ready %}<button type="button" class="outline small" data-capture="{{ key }}" disabled>{{ t('Lấy mốc hiện tại','Use current time') }}</button>{% endif %}
+            </div>
+            {% endfor %}
+            <button type="button" class="outline small" data-remove-interval>{{ t('Bỏ khoảng','Remove interval') }}</button>
+          </div>
+          {% endmacro %}
+          <div data-intervals>
+            {% for a, b in pairs %}{{ interval(a,b) }}{% else %}{{ interval() }}{% endfor %}
+          </div>
+          <template data-interval-template>{{ interval() }}</template>
+          <button type="button" data-add-interval class="outline small">{{ t('Thêm khoảng','Add interval') }}</button>
+        </fieldset>
+        <label>{{ t('Bản tóm tắt tham chiếu (tùy chọn)','Reference summary (optional)') }}
+          <textarea name="reference_text" rows="4" maxlength="10000">{{ reference_text }}</textarea>
+        </label>
+        <div class="actions">
+          <button name="action" value="draft" class="outline">{{ t('Lưu nháp','Save draft') }}</button>
+          <button name="action" value="check">{{ t('Xác nhận đã đối chiếu và tính điểm','Confirm review and calculate scores') }}</button>
+        </div>
+      </form>
+      </details>
+    </details>
+  </dialog>
+  {% endif %}
+</div>
+{% endblock %}

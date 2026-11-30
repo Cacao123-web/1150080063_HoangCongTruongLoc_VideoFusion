@@ -1,0 +1,57 @@
+{% from 'public_ui.html' import motion, signals, start_link with context %}
+<div class="vf-public vf-about">
+  <section class="vf-split vf-hero">
+    <div>
+      <p class="vf-kicker"><span></span> {{ t('ĐỒ ÁN TỐT NGHIỆP', 'GRADUATION PROJECT') }}</p>
+      <h1>{{ t('Giới thiệu', 'About') }} <em>VideoFusion</em></h1>
+      <p class="vf-lead">{{ t('VideoFusion là hệ thống nghiên cứu và thử nghiệm cách tạo bản tóm tắt có lời kể từ video dài.', 'VideoFusion is a research prototype for creating narrated summaries of long videos.') }}</p>
+      <p class="vf-thesis">{{ t('Nghiên cứu phương pháp tóm tắt video tự động dựa trên kết hợp thông tin hình ảnh, âm thanh và ngôn ngữ', 'Research on automatic video summarization using combined visual, audio and language information') }}</p>
+    </div>
+    <div class="vf-hero-media">
+      <figure class="vf-research" data-vf-motion>
+        <div class="vf-research-network">
+          <svg viewBox="0 0 480 270" aria-hidden="true" focusable="false">
+            <path class="vf-network-path" d="M120 55Q240 55 240 230M240 55V230M360 55Q240 55 240 230" fill="none" stroke="#8bbcad" stroke-width="2"/>
+            <path d="M87 100H393M87 155H393M87 211H393" stroke="#c9e1d5" stroke-dasharray="2 5" fill="none"/>
+            <circle class="vf-network-node" cx="240" cy="155" r="11" fill="#13776a"/>
+            <path d="m240 148 7 7-7 7-7-7z" fill="#d5efad"/>
+          </svg>
+          <div class="vf-network-inputs"><span>{{ t('Hình ảnh','Vision') }}</span><span>{{ t('Âm thanh','Audio') }}</span><span>{{ t('Ngôn ngữ','Language') }}</span></div>
+          <strong>{{ t('Bằng chứng theo thời gian', 'Timestamped evidence') }}</strong>
+        </div>
+        <figcaption>{{ t('Minh họa ba nguồn thông tin', 'Illustration of the three information sources') }}</figcaption>
+      </figure>
+      {{ motion() }}
+    </div>
+  </section>
+
+  <section class="vf-section vf-split vf-problem" data-vf-reveal>
+    <h2>{{ t('Vì sao cần bản tóm tắt liền mạch?', 'Why does a summary need continuity?') }}</h2>
+    <div><p>{{ t('Một tình tiết ở đầu video có thể giải thích sự kiện xuất hiện rất lâu sau đó. Khi chỉ xem các điểm nổi bật, người xem dễ bỏ lỡ mối liên hệ này hoặc kết quả cuối.', 'An early detail may explain an event much later in the video. Watching highlights alone can leave out that context or the final outcome.') }}</p>
+    <p>{{ t('Đề tài khảo sát cách kết hợp các tín hiệu để nắm chủ đề, diễn biến và kết quả, rồi trình bày chúng thành một bản tóm tắt có thể kiểm tra với nguồn.', 'The project explores how combined signals can capture the topic, developments and outcome in a summary that can be checked against the source.') }}</p></div>
+  </section>
+
+  <section class="vf-section" data-vf-reveal><div class="vf-section-head"><h2>{{ t('Ba nguồn thông tin', 'Three sources of information') }}</h2></div>{{ signals() }}</section>
+
+  <section class="vf-section vf-split vf-review-section" data-vf-reveal>
+    <div>
+      <h2>{{ t('Lời kể định hướng cách dựng', 'Narration guides the edit') }}</h2>
+      <p>{{ t('Hệ thống phân tích toàn bộ nguồn, viết tổng quan và lời kể, rồi tạo giọng đọc và phụ đề. Thời lượng đọc và các mốc nguồn xác định cách ghép cảnh trước khi xuất MP4.', 'The system analyzes the full source, writes the overview and narration, then creates the voice and subtitles. Speech duration and source ranges guide scene assembly before MP4 export.') }}</p>
+      <h3>{{ t('Người dùng quyết định nội dung cuối', 'The user decides the final content') }}</h3>
+      <p>{{ t('Bạn có thể mở mốc nguồn, sửa chi tiết AI nhận sai và thay đoạn minh họa cho lời kể đã chỉnh trước khi cho phép dựng.', 'Open source timestamps, correct AI errors and choose a different supporting range for edited narration before allowing the render.') }}</p>
+    </div>
+    <ol class="vf-review-diagram" data-vf-motion>
+      <li>{{ t('Phân tích nguồn', 'Source analysis') }}</li><li>{{ t('Tổng quan và lời kể', 'Overview and narration') }}</li><li>{{ t('Tạo giọng đọc', 'Voice synthesis') }}</li><li>{{ t('Ghép cảnh theo lời kể', 'Narration-led editing') }}</li>
+    </ol>
+  </section>
+
+  <section class="vf-section vf-split vf-limits" data-vf-reveal>
+    <div><h2>{{ t('Phạm vi và giới hạn', 'Scope and limits') }}</h2><p>{{ t('Khung hình lấy mẫu có thể bỏ sót hành động ngắn. Tiếng nền hoặc lời nói không rõ làm giảm chất lượng nhận dạng. Bản nháp cũng có thể thiếu hoặc nhầm chi tiết, nên cần đối chiếu nguồn trước khi dựng.', 'Sampled frames can miss brief actions. Background noise or unclear speech can reduce recognition quality. Drafts may miss or misstate details, so they should be checked against the source before rendering.') }}</p></div>
+    <details class="vf-technical"><summary>{{ t('Chi tiết kỹ thuật và phương pháp thực nghiệm', 'Technical details and experimental methods') }}</summary>
+      <p>{{ t('Luồng kể chuyện dùng Whisper để nhận dạng lời nói, mô hình thị giác để mô tả khung hình lấy mẫu, mô hình văn bản cục bộ để tổng hợp và Piper để tạo giọng đọc.', 'The narration workflow uses Whisper for speech recognition, a vision model for sampled frames, a local text model for synthesis and Piper for narration.') }}</p>
+      <p>{{ t('Trang thực nghiệm Admin có các phương pháp cơ sở gồm chỉ hình ảnh, chỉ văn bản, kết hợp cố định và kết hợp thích ứng. Chúng chấm điểm và chọn phân đoạn để phục vụ so sánh. Studio tự viết lời kể và dựng video.', 'Admin experiments include four baselines: visual only, text only, fixed fusion and adaptive fusion. They score and select segments for comparison. Studio automatically writes the narration and renders the video.') }}</p>
+    </details>
+  </section>
+
+  <section class="vf-cta" data-vf-reveal><div><p class="vf-credit-label">{{ t('Sinh viên thực hiện','Student researcher') }}</p><h2>Hoàng Công Trường Lộc</h2></div>{{ start_link() }}</section>
+</div>
